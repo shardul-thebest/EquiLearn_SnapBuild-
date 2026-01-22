@@ -1,4 +1,5 @@
 import type { BlockTemplate, BlockType } from './types';
+import { AlertTriangle, Target, Lightbulb, Users, BarChart3 } from 'lucide-react';
 
 export const BLOCK_CATEGORIES: BlockType[] = [
     'Problem',
@@ -7,6 +8,24 @@ export const BLOCK_CATEGORIES: BlockType[] = [
     'Stakeholder',
     'Indicator'
 ];
+
+// Icon mapping for each block type
+export const BLOCK_ICONS = {
+    'Problem': AlertTriangle,
+    'Student Outcome': Target,
+    'Practice Change': Lightbulb,
+    'Stakeholder': Users,
+    'Indicator': BarChart3
+} as const;
+
+// Short labels for compact display
+export const BLOCK_SHORT_LABELS = {
+    'Problem': 'Problem',
+    'Student Outcome': 'Outcome',
+    'Practice Change': 'Practice',
+    'Stakeholder': 'Stakeholder',
+    'Indicator': 'Indicator'
+} as const;
 
 export const PREDEFINED_BLOCKS: BlockTemplate[] = [
     // Problem

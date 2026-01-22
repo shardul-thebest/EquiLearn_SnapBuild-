@@ -1,11 +1,24 @@
 import type { BlockInstance } from '../types';
 
-export const validateChain = (blocks: BlockInstance[]): { isValid: boolean; messages: string[] } => {
+export interface ValidationResult {
+    isValid: boolean;
+    status: 'empty' | 'building' | 'warning' | 'success';
+    title: string;
+    messages: string[];
+}
+
+export const validateChain = (blocks: BlockInstance[]): ValidationResult => {
     const messages: string[] = [];
     let isValid = true;
 
+    // Empty state - friendly onboarding
     if (blocks.length === 0) {
-        return { isValid: false, messages: ['Start by dragging a Problem block.'] };
+        return { 
+            isValid: false, 
+            status: 'empty',
+            title: 'Ready to Build',
+            messages: ['Drag a Problem block to get started'] 
+        };
     }
 
     // Count types
@@ -17,30 +30,23 @@ export const validateChain = (blocks: BlockInstance[]): { isValid: boolean; mess
 
     // Rule 1: Outcome requires Problem
     if (outcomes.length > 0 && problems.length === 0) {
-        messages.push('⚠️ A Student Outcome requires a Problem to solve.');
+        messages.push('Add a Problem that this outcome addresses');
         isValid = false;
     }
 
     // Rule 2: Indicator requires Outcome
     if (indicators.length > 0 && outcomes.length === 0) {
-        messages.push('⚠️ An Indicator needs a Student Outcome to measure.');
+        messages.push('Add an Outcome to measure with your indicator');
         isValid = false;
     }
 
     // Rule 3: At least one Practice Change required
-    if (practices.length === 0 && blocks.length > 2) { // Only warn after some blocks exist
-        messages.push('💡 Add a Practice Change to define how to solve the problem.');
-        // Don't mark invalid immediately, just warning, unless final check? 
-        // "At least one Practice Change is required" - Strict.
+    if (practices.length === 0 && blocks.length > 2) {
+        messages.push('Try adding a Practice Change to show how you\'ll create impact');
         isValid = false;
     }
 
     // Rule 4: Stakeholder linked to Practice Change
-    // Check if every Stakeholder is adjacent to a Practice Change?
-    // Or check if every Practice Change has a Stakeholder?
-    // Req: "At least one Stakeholder must be linked to a Practice Change"
-    // Let's check if there is at least one Stakeholder AND it is adjacent to a Practice Change.
-
     if (practices.length > 0) {
         const hasLinkedStakeholder = practices.some(p => {
             const index = blocks.findIndex(b => b.id === p.id);
@@ -50,32 +56,45 @@ export const validateChain = (blocks: BlockInstance[]): { isValid: boolean; mess
         });
 
         if (!hasLinkedStakeholder && stakeholders.length > 0) {
-            // If stakeholders exist but not linked
-            messages.push('🔗 Connect a Stakeholder next to a Practice Change.');
+            messages.push('Place a Stakeholder next to a Practice Change to link them');
             isValid = false;
         } else if (!hasLinkedStakeholder && stakeholders.length === 0) {
-            messages.push('👥 Who will perform the Practice Change? Add a Stakeholder.');
+            messages.push('Who will implement the change? Add a Stakeholder');
             isValid = false;
         }
     }
 
-    // Check Logical Flow (Order)
-    // Problem -> Practice -> Outcome -> Indicator?
-    // Or Problem -> Outcome? 
-    // Standard LFA: Problem (Context) -> Inputs/Activities (Practice) -> Outputs/Outcomes -> Goals.
-    // Let's enforce roughly: Problem should be early. Indicator should be late.
-
+    // Check Logical Flow (Order) - soft warning
     const firstProblemIndex = blocks.findIndex(b => b.type === 'Problem');
     const firstOutcomeIndex = blocks.findIndex(b => b.type === 'Student Outcome');
 
     if (firstProblemIndex > -1 && firstOutcomeIndex > -1 && firstProblemIndex > firstOutcomeIndex) {
-        messages.push('⬇️ Logic Flow: Problems usually come before Outcomes.');
-        // Not strictly invalid but bad practice
+        messages.push('Tip: Problems usually come before Outcomes');
     }
 
+    // Determine final status and title
     if (isValid && messages.length === 0) {
-        messages.push('✅ Logic Chain is valid!');
+        status = 'success';
+        return {
+            isValid: true,
+            status: 'success',
+            title: 'Looking Great!',
+            messages: ['Your logic chain is complete and ready to export']
+        };
+    } else if (isValid && messages.length > 0) {
+        // Valid but has soft warnings
+        return {
+            isValid: true,
+            status: 'warning',
+            title: 'Almost There',
+            messages
+        };
+    } else {
+        return {
+            isValid: false,
+            status: 'building',
+            title: 'Keep Building',
+            messages
+        };
     }
-
-    return { isValid, messages };
 };

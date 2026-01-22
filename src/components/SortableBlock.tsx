@@ -7,9 +7,10 @@ import type { BlockInstance } from '../types';
 interface Props {
     block: BlockInstance;
     onDelete: (id: string) => void;
+    onUpdate: (id: string, newContent: string) => void;
 }
 
-export const SortableBlock: React.FC<Props> = ({ block, onDelete }) => {
+export const SortableBlock: React.FC<Props> = ({ block, onDelete, onUpdate }) => {
     const {
         attributes,
         listeners,
@@ -31,6 +32,7 @@ export const SortableBlock: React.FC<Props> = ({ block, onDelete }) => {
                 type={block.type}
                 content={block.content}
                 onDelete={() => onDelete(block.id)}
+                onUpdate={(newContent) => onUpdate(block.id, newContent)}
                 dragHandleProps={{ ...attributes, ...listeners }}
             />
         </div>
